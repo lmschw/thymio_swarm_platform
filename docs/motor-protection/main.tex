@@ -1,0 +1,493 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+\usepackage[a4paper,left=25mm,right=25mm,top=28mm,bottom=28mm,
+            headheight=14pt]{geometry}
+
+\usepackage{amsmath,amssymb}
+\usepackage{siunitx}
+\sisetup{detect-all,group-separator={\,},group-minimum-digits=4}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,width=0.92\linewidth}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,
+            urlcolor=accent!80!black]{hyperref}
+\usepackage{cleveref}
+
+% ======================================================================
+%  METADATA  --  EDIT THIS BLOCK
+% ======================================================================
+\newcommand{\doctitle}{Thymio Motor Protection Layer}
+\newcommand{\docshort}{Motor Protection}
+\newcommand{\docsubtitle}{A Software Layer to Mitigate Electronic Failures}
+\newcommand{\docauthor}{Omar Rampado}
+\newcommand{\docdate}{27 October 2026}
+\newcommand{\docrev}{1.0}
+\newcommand{\docstatus}{Released}
+\newcommand{\docorg}{Computational Intelligence Group, VU, NL}
+\hypersetup{pdftitle={\docshort},pdfauthor={\docauthor}}
+
+% ======================================================================
+%  STYLE
+% ======================================================================
+\definecolor{accent}{HTML}{1F3A5F}
+\definecolor{accentlight}{HTML}{E8EEF5}
+\definecolor{muted}{HTML}{5A6B7B}
+\definecolor{ok}{HTML}{1E7A46}
+\definecolor{bad}{HTML}{A32020}
+
+\lstdefinestyle{report}{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{accent}\bfseries,
+  commentstyle=\color{muted}\itshape,
+  stringstyle=\color{ok},
+  numbers=left,
+  numberstyle=\tiny\color{muted},
+  numbersep=8pt,
+  frame=single,
+  rulecolor=\color{accent!30},
+  backgroundcolor=\color{accentlight!45},
+  showstringspaces=false,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  captionpos=b,
+  xleftmargin=1.5em,
+  framexleftmargin=1.5em
+}
+\lstset{style=report}
+\crefname{lstlisting}{Listing}{Listings}
+\Crefname{lstlisting}{Listing}{Listings}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+
+\titleformat{\section}[block]
+  {\large\bfseries\color{accent}}{\thesection.}{0.5em}{}
+  [\vspace{-0.55em}{\color{accent!25}\rule{\linewidth}{0.6pt}}]
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{accent}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.5ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.0ex plus .2ex}{0.4ex}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}\docshort}
+\fancyhead[R]{\small\sffamily\color{muted}Rev.~\docrev}
+\fancyfoot[C]{\small\sffamily\color{muted}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\headrule}{{\color{accent!25}\hrule width\headwidth height 0.4pt}}
+
+\tikzset{
+  block/.style={draw=accent, fill=accentlight, rounded corners=2pt,
+                minimum width=2.0cm, minimum height=1.0cm,
+                align=center, font=\small\sffamily},
+  flow/.style={-{Latex[length=2mm]}, draw=accent, thick},
+  sum/.style={draw=accent, circle, minimum size=0.85cm, inner sep=0pt,
+              fill=white}
+}
+
+% ======================================================================
+%  SHORTCUTS
+% ======================================================================
+% Grey guidance text: delete it when you write the real content.
+\newcommand{\todo}[1]{\textcolor{muted}{\itshape [#1]}}
+\newcommand{\id}[1]{\texttt{\small #1}}
+\newcommand{\statpass}{\textcolor{ok}{\textbf{PASS}}}
+\newcommand{\statfail}{\textcolor{bad}{\textbf{FAIL}}}
+
+% Canonical list styles, so every list looks the same.
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=2pt}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=2pt,topsep=2pt}
+\newlist{kflist}{enumerate}{1}
+\setlist[kflist]{label=\textbf{KF-\arabic*},ref=KF-\arabic*,
+                 leftmargin=1.7cm,labelsep=0.5em,itemsep=3pt,topsep=3pt}
+\newlist{aslist}{enumerate}{1}
+\setlist[aslist]{label=\textbf{AS-\arabic*},ref=AS-\arabic*,
+                 leftmargin=1.7cm,labelsep=0.5em,itemsep=3pt,topsep=3pt}
+
+% Requirement and test lists: ID in the margin, text aligned.
+\newlist{reqlist}{description}{1}
+\setlist[reqlist]{leftmargin=2.9cm,labelwidth=2.7cm,labelsep=0.2cm,
+                  itemsep=4pt,topsep=3pt,font=\normalfont\bfseries}
+\newlist{testlist}{description}{1}
+\setlist[testlist]{leftmargin=2.2cm,labelwidth=2.0cm,labelsep=0.2cm,
+                   itemsep=4pt,topsep=3pt,font=\normalfont\bfseries}
+
+% ======================================================================
+\begin{document}
+
+% ----------------------------------------------------------------------
+%  TITLE PAGE
+% ----------------------------------------------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\noindent{\color{accent}\rule{\linewidth}{5pt}}\\[2pt]
+\noindent{\color{accent!35}\rule{\linewidth}{1pt}}
+
+\vspace{2.5cm}
+{\sffamily\small\bfseries\color{muted}\MakeUppercase{\docorg}}\\[0.3cm]
+{\sffamily\small\color{muted}ENGINEERING REPORT}
+
+\vspace{1.5cm}
+{\sffamily\bfseries\fontsize{28}{34}\selectfont\color{accent}\doctitle\par}
+
+\vspace{0.6cm}
+{\sffamily\large\color{muted}\docsubtitle\par}
+
+\vfill
+{\sffamily\small
+\textbf{Author:}\quad \docauthor\\[4pt]
+\textbf{Date:}\quad \docdate\\[4pt]
+\textbf{Revision:}\quad \docrev\\[4pt]
+\textbf{Status:}\quad \docstatus\par}
+
+\vspace{0.8cm}
+\noindent{\color{accent!25}\rule{\linewidth}{0.5pt}}
+\vspace{0.3cm}
+\noindent{\color{accent}\rule{\linewidth}{5pt}}
+\end{titlepage}
+
+% ----------------------------------------------------------------------
+%  CONTENTS (optional; uncomment for reports longer than ~10 pages)
+% ----------------------------------------------------------------------
+% \tableofcontents
+% \clearpage
+
+% ======================================================================
+\section{Introduction}
+% ======================================================================
+
+\subsection{Motivation}
+Thymio II robots do not provide dedicated protection for their electronics
+and motors.
+The firmware implements a PI controller to generate a pulse-width modulation (PWM) signal to drive the motors and estimates their
+speed by sensing the back electromotive force (back-EMF) at the motor terminals.
+In October 2026, a set of 12 robots reported damage to at least one wheel
+controller. The motors appear healthy, while the H-bridges appear to be damaged.
+
+The scope of this document is to describe a software layer that can significantly
+reduce the damages the robots are experiencing.
+
+\subsection{Objectives and Scope}
+\begin{itemize}
+  \item Objective: Smooth acceleration and stall management.
+  \item In scope: Python software communicating with the firmware over USB.
+  \item Out of scope: Feedback to the policy.
+\end{itemize}
+
+\subsection{Conventions}
+Identifiers are fixed: \id{KF-n} for knowledge facts, \id{AS-n} for
+assumptions, \id{REQ-F-nn} and \id{REQ-N-nn} for functional and
+non-functional requirements, and \id{TST-nn} for tests.
+%%% Equations, figures, and tables are referenced with \verb|\cref|.
+
+% ======================================================================
+\section{Background and Assumptions}
+% ======================================================================
+
+The design rests on the facts below. Each fact can be referenced by its ID;
+assumptions are conditions taken as true and revisited if they fail.
+
+\subsection{Knowledge Facts}
+\begin{kflist}
+%  \item \todo{State an established fact used by the analysis.} It is applied in \Cref{sec:analysis}.
+  \item {The firmware should only provide a PI controller.}
+  \item {The electronic driver is an H-bridge with no protections.}
+  \item {The wheel speed is proportional to the PWM duty cycle in input to the motor (ideally).}
+  \item {The wheel rotation direction follows the applied voltage sign.}
+  \item {The firmware estimates the wheel speed using a back-EMF sensor.}
+  \item {When a DC motor is stuck (stalled) it becomes a short circuit.}
+  \item {High levels of current quickly (200 ms) overheat the small MOSFETs of the H-bridge.}
+  \item {Changing rapidly the direction of speed causes a spike of tension that can easily damage the MOSFET.}
+\end{kflist}
+
+\subsection{Assumptions}
+\begin{aslist}
+    \item {The firmware PI does not have an anti-windup protection.}
+\end{aslist}
+
+% ======================================================================
+\section{Requirements}
+\label{sec:requirements}
+% ======================================================================
+
+Each requirement is measurable, has a unique ID, and states how it will be
+verified: test (T), analysis (A), inspection (I), or demonstration (D).
+Priority is M (must), S (should), or C (could).
+
+\subsection{Functional Requirements}
+\begin{reqlist}
+  \item[REQ-F-01] The reference speed $r_s(t)$ shall always remain within a safe range that is a subrange of $[-500,500]$.
+        \hfill\emph{M / T}
+  \item[REQ-F-02] The controller shall react smoothly and never allow spikes in the target velocity to the firmware.
+        \hfill\emph{M / T}
+  \item[REQ-F-03] The controller shall ensure that acceleration in either direction does not exceed $a_{\max}$, i.e. $|\dot{r}(t)|\leq |a_{\max}|$.
+        \hfill\emph{M / T}
+  \item[REQ-F-04] When wheel-speed direction changes, the reference trajectory shall pass through zero and remain there until measured velocity is approximately zero. The time required to dissipate the magnetic field is determined by the back-EMF measurement; when it is zero, applying negative voltage is considered safe.
+        \hfill\emph{M / T}
+  \item[REQ-F-05] The controller shall provide a reference speed that allows a stuck wheel to attempt to move up to a force derived from the maximum acceleration, to reduce overheating risk.
+        \hfill\emph{M / T}
+  \item[REQ-F-06] The controller shall not remain in an unrecoverable state; even if the wheel is stuck, there shall be a way to escape safely.
+        \hfill\emph{M / T}
+\end{reqlist}
+
+% ======================================================================
+\section{Description and Design}
+\label{sec:design}
+% ======================================================================
+
+\subsection{System Description}
+The system is composed by a sequence of components that mitigates the target speed provided to the firmware.
+The design is based on the idea that the policy could be completely random and, therefore, the protection layer
+should not rely on the policy cooperation.
+The key component of the closed-loop architecture is the back-EMF sensor that allows to monitor the actual
+wheel condition without relying on an internal model.
+
+\subsection{Block Diagram}
+The controller uses the requested wheel speed and measured back-EMF velocity as feedback. The controller output is constrained by acceleration and thermal protection before being applied to the motor; thermal state and the stall detector provide supervisory feedback.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[node distance=1.2cm and 1.2cm]
+    \node[block] (in) {Policy};
+    \node[block, right=of in] (acc) {Accel.\\contr.};
+    \node[block, right=of acc] (zero) {Zero\\cross};
+    \node[block, right=of zero] (pwm) {Firmware\\PWM};
+    \node[block, right=of pwm] (out) {Motor};
+    \node[block, below=of pwm] (sensor) {Firmware\\Back-EMF};
+    \node[block, above=of acc] (state) {State\\machine};
+    \node[block, above=of state] (thermal) {Thermal\\estim.};
+    \node[block, below=of zero] (yfilter) {Low-Pass\\filter};
+    \coordinate (out-tap) at ([xshift=0.65cm]pwm.east);
+    \fill[accent] (out-tap) circle (1.5pt);
+    \draw[flow] (out-tap) |- (sensor.east);
+      \draw[flow] (in) -- node[above,font=\scriptsize] {$r(t)$} (acc);
+    \draw[flow] (acc) -- node[above,font=\scriptsize] {$r_a(t)$} (zero);
+    \draw[flow] (zero) -- node[above,font=\scriptsize] {$r_s(t)$} (pwm);
+    \draw[flow] (pwm) -- node[above,font=\scriptsize] {$y(t)$} (out);
+    \draw[flow] (sensor.west) -- node[above,font=\scriptsize] {$y_m(t)$} (yfilter.east);
+    \draw[flow] (yfilter.north) -- node[right,font=\scriptsize] {$y_f(t)$} (zero.south);
+    \draw[flow] (yfilter.west) -| node[below,font=\scriptsize] {$y_f(t)$} (acc.south);
+    \coordinate (thermal-route) at ([xshift=-0.1cm]in.west);
+    \draw[flow] (yfilter.west) -- (thermal-route |- yfilter.west) -- (thermal-route |- thermal.west) -- (thermal.west);
+    \draw[flow] (thermal) -- node[right,font=\scriptsize] {$Q(t)$} (state);
+    \draw[flow] (state) -- node[right,font=\scriptsize] {$S(t)$} (acc);
+    \draw[flow] (zero.north) |- node[right,font=\scriptsize] {$r_s(t-1)$} (thermal.east);
+  \end{tikzpicture}
+  \caption{Motor controller signal flow, including acceleration limiting, thermal/stall supervision, motor actuation, and back-EMF feedback.}
+  \label{fig:block}
+\end{figure}
+
+%%% \subsection{Image Integration}
+%%% Put your image file next to \texttt{main.tex} and change the file name.
+%%% Vector PDF is preferred for diagrams; PNG or JPG is fine for photographs.
+%%% 
+%%% \begin{figure}[htbp]
+%%%   \centering
+%%%   \includegraphics[width=0.45\linewidth]{example-image-a}
+%%%   \caption{Example image with caption. State what is shown and why it
+%%%     matters. Replace \texttt{example-image-a} with your file.}
+%%%   \label{fig:image}
+%%% \end{figure}
+
+% ======================================================================
+\section{Analysis}
+\label{sec:analysis}
+% ======================================================================
+
+\subsection{Problem Identification}
+\begin{itemize}
+    \item The hypothesis is that the H-bridge MOSFETs may be damaged by overheating and voltage spikes.
+    \item The policy frequency is usually low (4-20 Hz) and the hardware data are mediated by the firmware. It is not the case that the protection layer acts as a controller, but as a filter. 
+    \item The protection layer can only reduce the risk that the MOSFETs may be damaged, but it cannot replace a proper firmware controller or hardware protections.
+\end{itemize}
+
+\subsection{Solution Options}
+\begin{description}[leftmargin=2.2cm,labelwidth=2.0cm,labelsep=0.2cm]
+    \item[Option A] Implement a low frequency linear controller (mainly a low pass filter that cut high acceleration in the reference speed).
+  \item[Option B] Implement a kill switch that reject speed references that could be problematic.
+  \item[Option C] Implement a set of restrictions that modulate the reference speed only when out of safe conditions.
+\end{description}
+
+Option A is discarded because the reference speed is a integer and the low frequency can create an unacceptable lag.
+
+Option B is discarded because it is too drastic and relies on fine-tuning the policy as main solution.
+
+Option C is chosen because of its simplicity and verifiability.
+
+\subsection{Notation}
+Let $t\in\mathbb{N}$ denote the discrete controller iteration. The main symbols are:
+\begin{description}[leftmargin=3.0cm,labelwidth=2.8cm,labelsep=0.2cm]
+  \item[$\Delta T(t)$] Elapsed time from iteration $t-1$, in seconds.
+  \item[$r(t)$] Policy-requested target speed, in controller units.
+  \item[$y_m(t)$] Measured velocity derived from back-EMF, in controller units.
+  \item[$y_f(t)$] Filtered velocity derived from back-EMF, in controller units.
+  \item[$r_s(t)$] Safe speed limit imposed by firmware.
+  \item[$Q(t)$] Estimated thermal MOSFET junction saturation, clipped to $[0,100]$.
+  \item[$S(t)$] Current controller state, $S(t)\in\{\text{NORMAL},\text{HICCUP}\}$.
+  \item[$C_{\mathrm{stall}}(t)$] Stall condition; a Boolean zero-crossing condition.
+  \item[$v_{\max}$] Maximum nominal speed, in controller units.
+  \item[$a_{\max}$] Maximum acceleration, in controller units per second.
+  \item[$T_{\mathrm{stall,max}}$] Time before thermal damage at stall.
+  \item[$\epsilon$] Tolerance for identifying zero speed.
+  \item[$\rho$] Thermal dissipation ratio (cooling-to-stall ratio).
+  \item[$R_H$] Thermal stress accumulation ratio, $R_H=100/T_{\mathrm{stall,max}}$.
+  \item[$R_C$] Thermal stress dissipation ratio, $R_C=R_H/\rho$.
+  \item[$E_{\max}(t)$] Maximum permitted speed error derived from elapsed time.
+  \item[$\Delta_{\mathrm{stall}}(t)$] Stall-related speed threshold.
+  \item[$r_z(t)$] Requested speed after zero-crossing safety logic.
+  \item[$r_s(t-1),y_f(t-1),Q(t-1),S(t-1)$] Previous-iteration stored values; initial values are $r_s(0)=0$, $Q(0)=0$, $S(0)=\text{NORMAL}$, and $y_f(0) = y_m(1)$.
+\end{description}
+
+\subsection{Calculation}
+The controller update follows this sequence. The clip operator limits its first argument to the interval given by the second and third arguments.
+
+\begin{align}
+  E_{\max}(t) &= a_{\max}\,\Delta T(t) \label{eq:max-error}\\
+  \Delta_{\mathrm{stall}}(t) &= 0.8\,E_{\max}(t) \label{eq:stall-threshold}\\
+  y_f(t) &= \alpha\,y_f(t-1) + (1-\alpha)\,y_m(t) \label{eq:filter}\\
+  C_{\mathrm{stall}}(t) &= \bigl(|y_f(t)|\le\epsilon\bigr)\land
+      \bigl(|r_s(t-1)|>\Delta_{\mathrm{stall}}(t)\bigr)\land
+      \epsilon \le \beta \Delta_{\mathrm{stall}} \label{eq:stall-condition}\\
+  \Delta Q(t) &= \Delta T(t)
+    \begin{cases}
+      R_H, & C_{\mathrm{stall}}(t),\\
+      -R_C, & \text{otherwise},
+    \end{cases} \label{eq:heat-increment}\\
+  Q(t) &= \operatorname{clip}\bigl(Q(t-1)+\Delta Q(t),\,0,\,100\bigr) \label{eq:heat-update}\\
+  S(t) &= \operatorname{Transition}\bigl(S(t-1),Q(t)\bigr) \label{eq:state-transition}\\
+  r_a(t) &=
+    \begin{cases}
+      0, & S(t)=\text{HICCUP},\\
+      \operatorname{clip}\bigl(r(t),\,y_f(t)-E_{\max}(t),\,y_f(t)+E_{\max}(t)\bigr), & \text{otherwise},
+    \end{cases} \label{eq:error-limit}\\
+  C_{\mathrm{zero}}(t) &= \bigl(|y_f(t)|>\epsilon\bigr)\land
+      \bigl(r_a(t)\,y_f(t)<0\bigr) \label{eq:zero-condition}\\
+  r_z(t) &=
+    \begin{cases}
+      0, & C_{\mathrm{zero}}(t),\\
+      r_a(t), & \text{otherwise},
+    \end{cases} \label{eq:zero-crossing}\\
+  r_s(t) &= \operatorname{clip}\bigl(r_z(t),\,-v_{\max},\,v_{\max}\bigr) \label{eq:speed-limit}
+\end{align}
+
+The thermal state transitions to \text{HICCUP} when $Q(t)=100$ and returns to \text{NORMAL} when $Q(t)=0$; otherwise the previous state is retained.
+The zero-crossing check supersedes the initial reference calculation whenever the measured wheel speed is nonzero and the requested direction is opposite.
+The filtered signal $y_f(t)$ is defined to reduce measurement noise. However, the equations below use $y_m(t)$ for stall detection, acceleration limiting, and zero-crossing logic; this should be confirmed or changed to $y_f(t)$ consistently.
+The parameters $\alpha, \beta \in (0,1]$ are determined empirically.
+
+% ======================================================================
+\section{Final Solution}
+\label{sec:solution}
+% ======================================================================
+
+The controller computes a thermally supervised, acceleration-limited speed reference from the requested speed and back-EMF velocity measurement.
+It maintains thermal accumulation and NORMAL/HICCUP operating states, prevents reversal until the measured motor speed is near zero, and clips the final speed command to the nominal maximum.
+
+
+The validation is made via analysis and an integrated test.
+% ======================================================================
+\section{Requirements Verification}
+\label{sec:verification}
+% ======================================================================
+\subsection{Validation}
+\begin{reqlist}
+    \item[REQ-F-01] ensured in the last step \ref{eq:speed-limit}.
+    \item[REQ-F-02] mainly implemented in \ref{eq:error-limit}. Also the filtering of the sensor (\ref{eq:filter}) helps to smooth the response.
+    \item[REQ-F-03] ensured in \ref{eq:error-limit}.
+    \item[REQ-F-04] implemented in \ref{eq:zero-condition}, \ref{eq:zero-crossing} and improved by REQ-F-2.
+    \item[REQ-F-05] implemented as state machine in \ref{eq:stall-condition}-\ref{eq:state-transition}.
+    \item[REQ-F-06] it is always possible to return to NOMINAL state because the thermal estimation $Q(t)$ is always updated and can reach zero if the external condition allows to escape.
+\end{reqlist}
+
+\subsection{Integration Test}
+
+The validation procedure consists on a policy that just set the speed of both wheels at 300u for 10 seconds,
+and for other 100 seconds it inverts it at -300u.
+The behavior is repeated until the experiment is stopped.
+
+The code was initially tested on a single robot in a full experiment.
+The Thymio-02 has been used to validate the behavior and tune the parameters.
+The final validation experiment last 5 minutes.
+
+A single stress test for the hiccup mechanism succeeded.
+It consisted in blocking the wheel with a hand and fill the hiccup spikes.
+
+The code has been migrated to the swarm platform
+\footnote{https://github.com/lmschw/thymio\_swarm\_platform}
+into the `robot.py` module and adapted to be used by all the experiments.
+An initial test with a single robot confirmed the installation.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.95\linewidth]{images/trace-stall.png}
+  \caption{Telemetry during integration-test calibration; false stall detections are visible.}
+  \label{fig:trace-stall}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.95\linewidth]{images/trace-nominal.png}
+  \caption{Telemetry during the integration test after calibration; lag relative to the target square wave is visible.}
+  \label{fig:trace-nominal}
+\end{figure}
+
+
+
+% ======================================================================
+\section{Release}
+\label{sec:release}
+% ======================================================================
+
+\subsection{Release Notes}
+
+The motor protection layer is included in the \texttt{Robot} python class in order
+to be always active.
+The user can replace it only using non-conventional methods, such as overwriting
+the instance reference at runtime.
+
+The parameters are set as default after a calibration phase that results in
+\begin{itemize}
+    \item $v_{max} = 350 u$
+    \item $a_{max} = 400 u/s$
+    \item $T_{\mathrm{stall,max}} = 0.4 s$
+    \item $\rho = 10$
+    \item $\epsilon = 5 u$
+    \item $\alpha = 0.25$
+    \item $\beta = 0.5$
+\end{itemize}
+Here, $u \in [-500, 500]$ is the Thymio speed unit.
+
+\subsection{Known Limitations}
+\begin{itemize}
+  \item False-positive stall detections are possible.
+  \item The stall mechanism has been tested only once, to limit hardware stress.
+  \item The default configuration has been derived from a single robot and may not be optimal for all robots.
+  \item The protection introduces a small lag that can affect the policy.
+\end{itemize}
+
+\subsection{Next Steps}
+
+Not defined at the moment of the release of this document.
+%% \begin{itemize}
+%%   \item \todo{first follow-up action};
+%%   \item \todo{second follow-up action}.
+%% \end{itemize}
+
+\end{document}
