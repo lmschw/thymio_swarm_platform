@@ -505,13 +505,13 @@ class SwarmDaemon:
                 if self._restart_requested:
                     os._exit(0)
 
-            except Exception:
+            except Exception as e:
                 import traceback
                 traceback.print_exc()
 
                 error = {
                     "type": "error",
-                    "error": "internal_error",
+                    "error": str(e)
                 }
 
                 writer.write(
