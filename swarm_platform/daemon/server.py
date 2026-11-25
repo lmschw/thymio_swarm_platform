@@ -48,9 +48,7 @@ class SwarmDaemon:
         self.coordinator_ip = COORDINATOR_IP
         self.coordinator_port = COORDINATOR_PORT
 
-        self.project_manager = ProjectManager(
-            Path("active_project")
-        )
+        self.project_manager = ProjectManager(Path.home() / "swarm/projects")
 
         self.robot = Robot(tracker=self)
         self.experiment = None
@@ -94,6 +92,7 @@ class SwarmDaemon:
             print(f"[DAEMON] handling message: {t}", flush=True)
 
         session_id = msg.get("session_id")
+        project_name: str = msg.get("project", "default_project")
 
         if t != "start_experiment" and session_id and session_id != self.active_session:
             return {"type": "Not applicable"}
@@ -170,6 +169,8 @@ class SwarmDaemon:
 
         if t == "start_experiment":
             try:
+                self.project_manager.activate(project_name)
+
                 session_id = msg["session_id"]
                 print(f"[SESSION {session_id}] start {msg['name']}", flush=True)
                 self.active_session = session_id
@@ -187,21 +188,22 @@ class SwarmDaemon:
 
         if t == "clone_project":
             self.project_manager.clone(
-                msg["repository"]
+                msg["repository"], project_name
             )
             return {
                 "type": "project_cloned"
             }
 
         if t == "update_project":
-            self.project_manager.update()
+            self.project_manager.update(project_name)
             self._restart_requested = True
             return {
                 "type": "project_updated"
             }
 
+        # for debug reasons, now start_experiment will load it anyway
         if t == "activate_project":
-            self.project_manager.activate()
+            self.project_manager.activate(project_name)
             return {
                 "type": "project_activated"
             }

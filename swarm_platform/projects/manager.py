@@ -9,87 +9,56 @@ from .project import Project, ExperimentConfig
 
 
 class ProjectManager:
-    """Manages the lifecycle of the active swarm project on disk.
+    """Manages the lifecycle of the swarm projects on disk. """
 
-    Handles cloning a project repository into the active project
-    directory, keeping it up to date, loading it into memory, and
-    looking up its experiments.
-    """
-
-    def __init__(self, active_dir: Path) -> None:
-        """Initialize the manager for a given active project directory.
+    def __init__(self, projects_dir: Path) -> None:
+        """Initialize the manager for a given projects directory
 
         Args:
-            active_dir: Directory where the active project is (or will
-                be) stored.
+            projects_dir: where the user projects are stored
         """
-        self.active_dir = Path(active_dir)
+        self.projects_dir = Path(projects_dir)
         self.loader = ProjectLoader()
         self.project: Optional[Project] = None
 
-    def clone(self, repository: str) -> None:
+    def clone(self, repository: str, project_name: str) -> None:
         """Clone a project repository into the active project directory.
-
-        Clones ``repository`` into a temporary directory, locates the
-        single ``swarm_project.yaml`` manifest within it, and moves that
-        manifest's parent directory into place as the active project
-        directory, replacing any existing one.
-
         Args:
             repository: Git repository URL or path to clone.
+            project_name: the directory name that identify the project.
 
         Raises:
             RuntimeError: If the cloned repository does not contain
                 exactly one ``swarm_project.yaml`` file.
         """
 
-        tmp = self.active_dir.parent / "_clone_tmp"
-
-        shutil.rmtree(tmp, ignore_errors=True)
-        shutil.rmtree(self.active_dir, ignore_errors=True)
-
+        dest: Path = self.projects_dir / project_name
+        shutil.rmtree(dest, ignore_errors=True)
         subprocess.run(
-            ["git", "clone", repository, str(tmp)],
+            ["git", "clone", repository, str(dest)],
             check=True,
         )
 
-        manifest = list(tmp.rglob("swarm_project.yaml"))
-
-        if len(manifest) != 1:
-            raise RuntimeError(
-                f"Expected exactly one swarm_project.yaml, found {len(manifest)}."
-            )
-
-        project_root = manifest[0].parent
-
-        shutil.move(str(project_root), str(self.active_dir))
-
-        shutil.rmtree(tmp, ignore_errors=True)
-
-    def update(self) -> None:
+    def update(self, project_name: str) -> None:
         """Discard local changes, sync the system clock, and pull latest.
 
         Restores the active project's working tree (discarding local
         changes), sets the system clock from an HTTP response's ``Date``
         header, then pulls the latest changes for the active project.
         """
-        subprocess.run("git restore .", shell=True, check=True) # remove all local changes
+        dest: Path = self.projects_dir / project_name
         subprocess.run('sudo date -s "$(wget -qSO- --max-redirect=0 google.com 2>&1 | grep Date: | cut -d' ' -f5-8)Z"', shell=True, check=True)
-        subprocess.run(
-            ["git", "-C", str(self.active_dir), "pull"],
-            check=True,
-        )
+        subprocess.run(["git", "-C", str(dest), "restore", "."], check=True) # remove all local changes
+        subprocess.run(["git", "-C", str(dest), "pull"], check=True)
 
-    def activate(self) -> Project:
-        """Load the active project from disk.
+    def activate(self, project_name: str) -> Project:
+        """Load the project from disk.
 
         Returns:
             The loaded project, which is also stored on ``self.project``.
         """
-        self.project = self.loader.load(
-            self.active_dir
-        )
-
+        dest: Path = self.projects_dir / project_name
+        self.project = self.loader.load(dest)
         return self.project
 
     def experiment(self, name: str) -> ExperimentConfig:
