@@ -1,12 +1,21 @@
 from pathlib import Path
 import shutil
 import subprocess
+import os, sys
+from html.parser import HTMLParser
+from urllib.parse import urljoin, unquote
+from urllib.request import urlopen, urlretrieve
 
 from typing import Optional
 
 from .loader import ProjectLoader
 from .project import Project, ExperimentConfig
 
+class Links(HTMLParser):
+    links = []
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.links += [v for k, v in attrs if k == "href"]
 
 class ProjectManager:
     """Manages the lifecycle of the swarm projects on disk. """
@@ -50,6 +59,24 @@ class ProjectManager:
         subprocess.run('sudo date -s "$(wget -qSO- --max-redirect=0 google.com 2>&1 | grep Date: | cut -d' ' -f5-8)Z"', shell=True, check=True)
         subprocess.run(["git", "-C", str(dest), "restore", "."], check=True) # remove all local changes
         subprocess.run(["git", "-C", str(dest), "pull"], check=True)
+
+    def download_http(self, url: str, project_name: str) -> None:
+        """Use the URL from the client to download recursevily the project via HTTP"""
+        dest_path: Path = self.projects_dir / project_name
+        dest: str = str(dest_path)
+        os.makedirs(dest, exist_ok=True)
+        p = Links()
+        p.links = []
+        p.feed(urlopen(url).read().decode())
+        for href in p.links:
+            full = urljoin(url, href)
+            if not full.startswith(url):  # skips "../" and external links
+                continue
+            path = os.path.join(dest, unquote(href.rstrip("/")))
+            if href.endswith("/"):
+                self.download_http(full, path)
+            else:
+                urlretrieve(full, path)
 
     def activate(self, project_name: str) -> Project:
         """Load the project from disk.

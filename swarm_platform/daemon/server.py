@@ -201,6 +201,12 @@ class SwarmDaemon:
                 "type": "project_updated"
             }
 
+        if t == "download_http_project":
+            self.project_manager.download_http(msg["url"], project_name)
+            return {
+                "type": "project_downloaded"
+            }
+
         # for debug reasons, now start_experiment will load it anyway
         if t == "activate_project":
             self.project_manager.activate(project_name)
