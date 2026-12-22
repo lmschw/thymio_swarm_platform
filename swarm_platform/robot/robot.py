@@ -7,8 +7,6 @@ from enum import Enum
 from types import TracebackType
 from typing import Any, Self
 
-import numpy as np
-
 from ..config import COORDINATOR_IP, COORDINATOR_PORT
 from ..protocol.command import RobotCommand
 from ..tracking.pose import Pose
@@ -115,7 +113,7 @@ class _WheelChannel:
         else:
             dQ = -self.r_cool * dt
 
-        Q = float(np.clip(self.Q + dQ, 0.0, 100.0))
+        Q = min(max(self.Q + dQ, 0.0), 100.0)
 
         # State Machine Transition
         # if S(t-1) is NOMINAL and Q(t) >= 100 then S(t) = HICCUP
@@ -132,7 +130,7 @@ class _WheelChannel:
         #  r_a(t) = | clip(r(t), y_f(t)-E_max, y_f(t)+E_max)
         r_a = 0.0 # HICCUP requires to stop
         if state == _WheelChannelState.NOMINAL:
-            r_a = float(np.clip(r, y_f - E_max, y_f + E_max))
+            r_a = min(max(r, y_f - E_max), y_f + E_max)
 
         # Zero Crossing
         # zero-crossing condition: |y_f(t)|>eps and r_a(t)y_f(t) < 0
@@ -143,7 +141,7 @@ class _WheelChannel:
 
         # Speed Envelop
         # r_s(t) = clip(r_z(t), -V_max, V_max)
-        r_s: float = float(np.clip(r_z, -self.v_max, self.v_max))
+        r_s: float = min(max(r_z, -self.v_max), self.v_max)
 
         # Memory Update
         self.t_prev = t
@@ -172,29 +170,26 @@ class MotorProtection:
         self.left.reset()
         self.right.reset()
 
-    def step(self, now, target_speeds, measure_speeds) -> np.ndarray:
+    def step(self, now, target_speeds, measure_speeds) -> list[int]:
         """
         Compute safe target speeds for both wheels.
 
         Parameters
         ----------
         now: float, current timestamp in seconds
-        target_speeds : np.ndarray or list/tuple of length 2
+        target_speeds : sequence of length 2
             Desired wheel speeds [left, right].
-        measure_speeds : np.ndarray or list/tuple of length 2
+        measure_speeds : sequence of length 2
             Measured back-EMF wheel speeds [left, right].
 
         Returns
         -------
-        np.ndarray
+        list[int]
             Protected integer wheel speed commands [left, right].
         """
-        target_arr = np.asarray(target_speeds, dtype=float)
-        measure_arr = np.asarray(measure_speeds, dtype=float)
-
-        u_left = self.left.step(now, target_arr[0], measure_arr[0])[0]
-        u_right = self.right.step(now, target_arr[1], measure_arr[1])[0]
-        return np.array([u_left, u_right], dtype=int)
+        u_left = self.left.step(now, target_speeds[0], measure_speeds[0])[0]
+        u_right = self.right.step(now, target_speeds[1], measure_speeds[1])[0]
+        return [int(u_left), int(u_right)]
 # MotorProtection
 
 class Robot:
@@ -310,7 +305,7 @@ class Robot:
             )
 
     # Motors
-    async def drive(self, left: int, right: int, now: float|None=None, speeds: list[int]|np.ndarray|None=None) -> None:
+    async def drive(self, left: int, right: int, now: float|None=None, speeds: list[int]|tuple[int, int]|None=None) -> None:
         """
         Sets the target speed of the left and right motors
         applying the protection.
