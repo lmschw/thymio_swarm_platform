@@ -19,7 +19,7 @@ from .state import RobotState
 
 
 class _WheelChannelState(Enum):
-    NOMINAL = 1,
+    NOMINAL = 1
     HICCUP = 2
 
 class _WheelChannel:
@@ -157,7 +157,7 @@ class MotorProtection:
     """
     Closed-loop motor protection controller for Thymio II wheels.
 
-    Uses a 3-sample median filter on back-EMF speed readings and a
+    Uses an EMA filter on back-EMF speed readings and a
     zero-clamped tracking leash to ensure smooth acceleration, safe
     zero-crossing reversals, and bounded effort when a wheel is stalled.
     """
@@ -340,8 +340,6 @@ class Robot:
         """
         await self.drive(0, 0)
         self.motor_protection.reset()
-        """
-        """
         start: float = time.perf_counter()
         while time.perf_counter() - start < 5.0:
             wheels_speed = await self.speed()
@@ -609,9 +607,11 @@ class Robot:
         await self.connection.process_messages()
         rx = self.connection.node.var.get("prox.comm.rx")
         intensities = self.connection.node.var.get("prox.comm.rx._intensities")
+        if len(intensities) != 7:
+            intensities = [0] * 7
         front_intensity = intensities[0] + intensities[1] + intensities[2] + intensities[3] + intensities[4]
         rear_intensity = intensities[5] + intensities[6]
-        return rx[0], intensities, front_intensity, rear_intensity
+        return (rx[0] if rx else 0), intensities, front_intensity, rear_intensity
 
     async def exchange_swarm_info(
         self,
