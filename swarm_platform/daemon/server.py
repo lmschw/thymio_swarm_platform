@@ -10,6 +10,7 @@ import zipfile
 import shutil
 from typing import Any, Dict, Optional
 from dataclasses import asdict
+import traceback
 
 from swarm_platform.config import COORDINATOR_IP, COORDINATOR_PORT
 from swarm_platform.protocol.codec import encode, decode
@@ -285,6 +286,7 @@ class SwarmDaemon:
             await self.experiment.run()
         except Exception as e:
             print(f">>> EXPERIMENT CRASHED: {repr(e)}")
+            traceback.print_exc()
 
         finally:
             self.running_experiment = False
